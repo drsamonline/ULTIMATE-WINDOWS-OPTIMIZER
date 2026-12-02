@@ -1194,6 +1194,170 @@ function Get-ProfileTweak {
     return @($Script:ProfileDefinitions[$ProfileName])
 }
 
+function Get-TweakPlan {
+    <#
+        .SYNOPSIS
+        What a profile WOULD change - computed, printed, and never applied.
+
+        .DESCRIPTION
+        Every entry is read from the same maps Verify-System.ps1 verifies
+        against, so the preview and the verification can never describe
+        different work. This function touches no registry key, no service, no
+        scheduled task, no powercfg call and no file: it is pure catalogue
+        arithmetic, which is why it is safe to run on any platform - and why
+        tools/dry-run.ps1 can assert that a preview leaves no trace.
+
+        Kind is one of Registry, RegistryMulti, Service, ServiceMulti,
+        PowerPlan, ScheduledTask or Runtime. Runtime tweaks are the two that
+        can only be verified against live state (hibernation, USB selective
+        suspend); they are still declared, so their intent is previewable.
+
+        A tweak that no map describes comes back as Kind 'Unknown' rather than
+        being silently dropped - a preview that hides work is worse than none.
+
+        .PARAMETER ProfileName
+        A profile from Get-ProfileName.
+
+        .EXAMPLE
+        Get-TweakPlan -ProfileName Gaming | Format-Table Tweak, Kind, Target
+    #>
+    param([Parameter(Mandatory)][string]$ProfileName)
+
+    $verification = Get-TweakVerificationMap
+    $multiReg     = Get-TweakMultiRegistryMap
+    $services     = Get-TweakServiceMap
+    $multiSvc     = Get-TweakMultiServiceMap
+    $powerPlans   = Get-TweakPowerPlanMap
+    $tasks        = Get-TweakTaskMap
+    $runtime      = @(Get-TweakRuntimeMap)
+
+    foreach ($tweak in (Get-ProfileTweak -ProfileName $ProfileName)) {
+
+        if ($verification.ContainsKey($tweak)) {
+            $spec = $verification[$tweak]
+            [pscustomobject]@{
+                Profile  = $ProfileName
+                Tweak    = $tweak
+                Kind     = 'Registry'
+                Target   = $spec.Path
+                Changes  = @("$($spec.Name) = $($spec.ExpectedValue) ($($spec.Type))")
+                Declared = $true
+            }
+            continue
+        }
+
+        if ($multiReg.ContainsKey($tweak)) {
+            $values = @($multiReg[$tweak].Values)
+            $paths  = @($values | ForEach-Object { $_.Path } | Sort-Object -Unique)
+            [pscustomobject]@{
+                Profile  = $ProfileName
+                Tweak    = $tweak
+                Kind     = 'RegistryMulti'
+                Target   = ($paths -join ' ; ')
+                Changes  = @($values | ForEach-Object { "$($_.Name) = $($_.ExpectedValue) ($($_.Type))" })
+                Declared = $true
+            }
+            continue
+        }
+
+        if ($services.ContainsKey($tweak)) {
+            $spec = $services[$tweak]
+            [pscustomobject]@{
+                Profile  = $ProfileName
+                Tweak    = $tweak
+                Kind     = 'Service'
+                Target   = $spec.ServiceName
+                Changes  = @("StartMode = $($spec.ExpectedStartMode)")
+                Declared = $true
+            }
+            continue
+        }
+
+        if ($multiSvc.ContainsKey($tweak)) {
+            $spec = $multiSvc[$tweak]
+            [pscustomobject]@{
+                Profile  = $ProfileName
+                Tweak    = $tweak
+                Kind     = 'ServiceMulti'
+                Target   = (@($spec.ServiceNames) -join ', ')
+                Changes  = @("StartMode = $($spec.ExpectedStartMode) for every service above")
+                Declared = $true
+            }
+            continue
+        }
+
+        if ($powerPlans.ContainsKey($tweak)) {
+            [pscustomobject]@{
+                Profile  = $ProfileName
+                Tweak    = $tweak
+                Kind     = 'PowerPlan'
+                Target   = 'powercfg /setactive'
+                Changes  = @("active scheme = $($powerPlans[$tweak])")
+                Declared = $true
+            }
+            continue
+        }
+
+        if ($tasks.ContainsKey($tweak)) {
+            $spec = $tasks[$tweak]
+            [pscustomobject]@{
+                Profile  = $ProfileName
+                Tweak    = $tweak
+                Kind     = 'ScheduledTask'
+                Target   = (@($spec.Tasks | ForEach-Object { $_.Path }) -join ', ')
+                Changes  = @("state = $($spec.ExpectedState) for every task above")
+                Declared = $true
+            }
+            continue
+        }
+
+        if ($runtime -contains $tweak) {
+            $intent = if ($tweak -eq 'DisableHibernation') {
+                'HibernateEnabled = 0 (powercfg /hibernate off)'
+            } elseif ($tweak -eq 'EnableUSBSelectiveSuspend') {
+                'USB selective suspend = Enabled on the active power scheme'
+            } else {
+                'live state only'
+            }
+            [pscustomobject]@{
+                Profile  = $ProfileName
+                Tweak    = $tweak
+                Kind     = 'Runtime'
+                Target   = 'powercfg'
+                Changes  = @($intent)
+                Declared = $true
+            }
+            continue
+        }
+
+        [pscustomobject]@{
+            Profile  = $ProfileName
+            Tweak    = $tweak
+            Kind     = 'Unknown'
+            Target   = ''
+            Changes  = @()
+            Declared = $false
+        }
+    }
+}
+
+function Get-ProfilePlan {
+    <#
+        .SYNOPSIS
+        Every profile's plan in one call - what the whole toolkit would change.
+
+        .DESCRIPTION
+        Same entries Get-TweakPlan returns, concatenated across every profile
+        from Get-ProfileName. Used by tools/dry-run.ps1 to assert that every
+        tweak in the catalogue is previewable, not just the ones a single
+        profile happens to list.
+    #>
+    param()
+    foreach ($name in (Get-ProfileName)) {
+        Get-TweakPlan -ProfileName $name
+    }
+}
+
 # ---------------------------------------------------------------------------
 # Generic profile runner
 # ---------------------------------------------------------------------------
@@ -1462,6 +1626,8 @@ Export-ModuleMember -Function @(
     'Get-ProfileDefinition'
     'Get-ProfileName'
     'Get-ProfileTweak'
+    'Get-TweakPlan'
+    'Get-ProfilePlan'
     'Get-UwoLogDirectory'
     'Get-UwoBackupDirectory'
     'Get-UwoBackupArchiveDirectory'

@@ -1,5 +1,33 @@
 # Changelog
 
+## v6.6.0 - A profile can now be previewed, and the preview proves it wrote nothing
+
+Until now the only way to find out what a profile does was to run it, on
+Windows, and read the log afterwards. `Get-TweakPlan` answers it before
+anything happens: for a profile it returns one entry per tweak - the kind of
+change, the target it touches, and the exact value it expects - read from the
+same maps `Verify-System.ps1` verifies against, so the preview and the
+verification cannot describe different work.
+
+- `Get-TweakPlan -ProfileName <name>` - the plan for one profile. Kinds are
+  Registry, RegistryMulti, Service, ServiceMulti, PowerPlan, ScheduledTask and
+  Runtime. A tweak that no map describes comes back as `Unknown` rather than
+  being dropped: a preview that hides work is worse than no preview.
+- `Get-ProfilePlan` - every profile's plan in one call.
+- `tools/dry-run.ps1` - prints the plan, and with `-Check` asserts it: one
+  entry per listed tweak, no `Unknown`, no empty target, no entry that
+  describes no change, two calls byte-identical, and the log root still absent
+  afterwards. Exit 0 or 1.
+- CI grows a second job, `dry-run (pwsh on Linux)`, that runs the check on
+  `ubuntu-latest`. The catalogue no longer needs a Windows runner to be
+  checked.
+
+Both functions are pure catalogue arithmetic - no registry key, service, task,
+powercfg call or file - which is what makes them safe to run on any platform.
+Three mutations were applied to the check while writing it (a profile naming a
+tweak no map describes; a plan silently skipping its first entry; the preview
+creating the log root) and each one turns it red.
+
 ## v6.5.0 - Wider Debloat profile, borrowed from Sophia Script and winutil
 
 The Debloat profile grows from 10 tweaks to 16, taking the settings those

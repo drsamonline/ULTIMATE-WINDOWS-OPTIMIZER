@@ -51,3 +51,19 @@ jobs:
           } else {
             Write-Host 'PSScriptAnalyzer: no issues found.'
           }
+
+  dry-run:
+    name: dry-run (pwsh on Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # was @v4
+
+      # The catalogue is maps and strings, so it can be checked without a
+      # Windows runner - and without Pester. tools/dry-run.ps1 asserts that
+      # every profile's plan is complete and that computing it writes nothing.
+      - name: Preview every profile and assert it
+        shell: pwsh
+        run: pwsh -NoProfile -File ./tools/dry-run.ps1 -Check
