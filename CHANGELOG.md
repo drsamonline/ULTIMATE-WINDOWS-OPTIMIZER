@@ -1,5 +1,26 @@
 # Changelog
 
+## v6.7.0 - The mouse stops being accelerated, and the verifier can now read a String
+
+`DisableMouseAcceleration` is the Gaming profile's oldest missing tweak: the
+"Enhance pointer precision" switch that every competitive player turns off
+first. It is three values under one key - `MouseSpeed`, `MouseThreshold1`,
+`MouseThreshold2` - and Windows stores all three as **REG_SZ `'0'`**, not as a
+DWord. So the tweak is declared in `TweakMultiRegistryMap` with `Type = 'String'`
+rather than `DWord`, and it is the catalogue's first String-typed tweak: the
+setter, the verifier's `ConvertTo-ComparableRegistryValue` and the preview all
+read the same declaration, so the applied state cannot be verified against the
+wrong type.
+
+- `Set-Tweak` gains a `DisableMouseAcceleration` case that writes all three
+  values, and reports success only if all three were written.
+- `TweakMultiRegistryMap` declares the same three, so `Verify-System.ps1` reads
+  the tweak as Applied only when every one of them is `'0'`.
+- `Gaming`, `Extreme` and `Godlike` now list it. `tools/dry-run.ps1` shows it as
+  a `RegistryMulti` entry naming all three values, on any platform.
+- Four Pester tests pin the declaration, the profile membership, the preview and
+  the `-Type String` in the setter.
+
 ## v6.6.0 - A profile can now be previewed, and the preview proves it wrote nothing
 
 Until now the only way to find out what a profile does was to run it, on

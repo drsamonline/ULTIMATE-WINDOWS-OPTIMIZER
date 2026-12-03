@@ -215,3 +215,44 @@ Describe 'ConvertTo-ComparableRegistryValue / Test-RegistryValueMatch' {
         Test-RegistryValueMatch -CurrentValue $null -DesiredValue 0 -Type DWord | Should -BeFalse
     }
 }
+
+Describe 'DisableMouseAcceleration' {
+    It 'is declared as a three-value registry tweak under the mouse key' {
+        $spec = (Get-TweakMultiRegistryMap)['DisableMouseAcceleration']
+        $spec | Should -Not -BeNullOrEmpty
+        @($spec.Values).Count | Should -Be 3
+        @($spec.Values.Name) | Should -Contain 'MouseSpeed'
+        @($spec.Values.Name) | Should -Contain 'MouseThreshold1'
+        @($spec.Values.Name) | Should -Contain 'MouseThreshold2'
+        foreach ($value in $spec.Values) {
+            $value.Path | Should -Be 'HKCU:\Control Panel\Mouse'
+            $value.Type | Should -Be 'String' -Because 'Windows stores these three as REG_SZ, not DWord'
+            $value.ExpectedValue | Should -Be '0'
+        }
+    }
+
+    It 'is not also declared as a single-value tweak, so verification has one reading' {
+        (Get-TweakVerificationMap).ContainsKey('DisableMouseAcceleration') | Should -BeFalse
+    }
+
+    It 'is in the Gaming profile and in the two hardware-gated profiles' {
+        foreach ($name in @('Gaming','Extreme','Godlike')) {
+            Get-ProfileTweak -ProfileName $name | Should -Contain 'DisableMouseAcceleration'
+        }
+    }
+
+    It 'previews as a RegistryMulti entry that names all three values' {
+        $plan = @(Get-TweakPlan -ProfileName 'Gaming' | Where-Object { $_.Tweak -eq 'DisableMouseAcceleration' })
+        $plan.Count | Should -Be 1
+        $plan[0].Kind | Should -Be 'RegistryMulti'
+        $plan[0].Declared | Should -BeTrue
+        @($plan[0].Changes).Count | Should -Be 3
+        (@($plan[0].Changes) -join ' ') | Should -Match 'MouseSpeed = 0 \(String\)'
+    }
+
+    It 'is written by Set-Tweak as a String, not as a DWord' {
+        $moduleText = Get-Content -Path (Join-Path (Split-Path -Parent $PSScriptRoot) 'scripts/UWO.psm1') -Raw
+        $moduleText | Should -Match "-Name 'MouseSpeed' -Value '0' -Type String"
+        $moduleText | Should -Match "-Name 'MouseThreshold2' -Value '0' -Type String"
+    }
+}
