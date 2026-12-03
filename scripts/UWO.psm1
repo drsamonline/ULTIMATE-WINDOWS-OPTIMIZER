@@ -869,6 +869,19 @@ function Invoke-Tweak {
             return Set-RegistryValueSafe -Path 'HKCU:\System\GameConfigStore' -Name 'GameDVR_Enabled' -Value 0 -Type DWord -LogFile $LogFile -BackupFile $BackupFile
         }
 
+        'DisableMouseAcceleration' {
+            # "Enhance pointer precision" off: the three values live under one
+            # key and are REG_SZ, not DWord - Windows writes the literal text
+            # '0'. MouseSpeed is the switch; the two thresholds are what the
+            # acceleration curve reads when it is on, so all three are set and
+            # all three are verified.
+            $base = 'HKCU:\Control Panel\Mouse'
+            $ok1 = Set-RegistryValueSafe -Path $base -Name 'MouseSpeed' -Value '0' -Type String -LogFile $LogFile -BackupFile $BackupFile
+            $ok2 = Set-RegistryValueSafe -Path $base -Name 'MouseThreshold1' -Value '0' -Type String -LogFile $LogFile -BackupFile $BackupFile
+            $ok3 = Set-RegistryValueSafe -Path $base -Name 'MouseThreshold2' -Value '0' -Type String -LogFile $LogFile -BackupFile $BackupFile
+            return ($ok1 -and $ok2 -and $ok3)
+        }
+
         'DisableTelemetry' {
             return Set-ServiceStateSafe -ServiceName 'DiagTrack' -StartupType Manual -StopNow -LogFile $LogFile -BackupFile $BackupFile
         }
@@ -1121,6 +1134,13 @@ $Script:TweakMultiRegistryMap = @{
             @{ Path = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System'; Name = 'UploadUserActivities';  Type = 'DWord'; ExpectedValue = 0 }
         )
     }
+    'DisableMouseAcceleration' = @{
+        Values = @(
+            @{ Path = 'HKCU:\Control Panel\Mouse'; Name = 'MouseSpeed';      Type = 'String'; ExpectedValue = '0' }
+            @{ Path = 'HKCU:\Control Panel\Mouse'; Name = 'MouseThreshold1'; Type = 'String'; ExpectedValue = '0' }
+            @{ Path = 'HKCU:\Control Panel\Mouse'; Name = 'MouseThreshold2'; Type = 'String'; ExpectedValue = '0' }
+        )
+    }
 }
 
 # Tweaks that map to a single service with a single expected StartMode.
@@ -1155,7 +1175,7 @@ $Script:TweakRuntimeMap = @('DisableHibernation','EnableUSBSelectiveSuspend')
 
 $Script:ProfileDefinitions = @{
     'Daily-Home' = @('DisableTelemetry','DisableStartupDelay','DisableStartMenuSuggestions','DisableBackgroundApps','VisualEffectsBalanced','PowerPlanBalanced')
-    'Gaming'     = @('DisableTelemetry','EnableHAGS','GamingPriorityBoost','DisableNetworkThrottling','DisableGameDVR','PowerPlanHighPerformance','VisualEffectsBestPerformance')
+    'Gaming'     = @('DisableTelemetry','EnableHAGS','GamingPriorityBoost','DisableNetworkThrottling','DisableGameDVR','DisableMouseAcceleration','PowerPlanHighPerformance','VisualEffectsBestPerformance')
     'Office'     = @('DisableTelemetry','DisableStartMenuSuggestions','DisableBackgroundApps','DisableXboxServices','VisualEffectsBalanced','PowerPlanBalanced','BalancedPrioritySeparation')
     'Laptop'     = @('DisableTelemetry','DisableStartMenuSuggestions','DisableBackgroundApps','DisableHAGS','EnableUSBSelectiveSuspend','VisualEffectsBalanced','PowerPlanBalanced')
     # Extreme/Godlike include the hardware-gated tweaks here in ProfileDefinitions so
@@ -1163,8 +1183,8 @@ $Script:ProfileDefinitions = @{
     # runtime based on RAM/SSD detection - if the gating check fails at runtime, the
     # .ps1 script will skip them, and Verify-System.ps1 will (correctly) report them
     # as Not Applied because the runtime guard prevented them from being set.
-    'Extreme'    = @('DisableTelemetry','EnableHAGS','GamingPriorityBoost','DisableNetworkThrottling','DisableGameDVR','PowerPlanHighPerformance','VisualEffectsBestPerformance','DisableHibernation','DisablePagingExecutive','DisableSysMain')
-    'Godlike'    = @('DisableTelemetry','EnableHAGS','GamingPriorityBoost','DisableNetworkThrottling','DisableGameDVR','PowerPlanHighPerformance','VisualEffectsBestPerformance','DisableHibernation','DisableSearchIndexingService','DisableXboxServices','DisablePagingExecutive','DisableSysMain')
+    'Extreme'    = @('DisableTelemetry','EnableHAGS','GamingPriorityBoost','DisableNetworkThrottling','DisableGameDVR','DisableMouseAcceleration','PowerPlanHighPerformance','VisualEffectsBestPerformance','DisableHibernation','DisablePagingExecutive','DisableSysMain')
+    'Godlike'    = @('DisableTelemetry','EnableHAGS','GamingPriorityBoost','DisableNetworkThrottling','DisableGameDVR','DisableMouseAcceleration','PowerPlanHighPerformance','VisualEffectsBestPerformance','DisableHibernation','DisableSearchIndexingService','DisableXboxServices','DisablePagingExecutive','DisableSysMain')
     'Server'     = @('DisableTelemetry','DisableSearchIndexingService','DisableXboxServices','DisableHibernation','PowerPlanHighPerformance','VisualEffectsBestPerformance','ServerPrioritySeparation')
     'Streaming'  = @('DisableTelemetry','EnableHAGS','GamingPriorityBoost','DisableNetworkThrottling','LowerSystemResponsivenessForMultimedia','PowerPlanHighPerformance','VisualEffectsBestPerformance')
     'Debloat'    = @('DisableTelemetry','DisableTelemetryPolicy','DisableTelemetryTasks','DisableConsumerFeatures','DisableCopilot','DisableRecall','DisableBingSearch','DisableWidgets','DisableCortana','DisableActivityHistory','DisableAdvertisingId','DisableFeedbackRequests','DisableAppLaunchTracking','DisableLockScreenAds','DisableSyncProviderNotifications','DisableDeliveryOptimizationP2P')
