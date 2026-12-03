@@ -2,6 +2,12 @@
 
 # ⚡ Ultimate Windows Optimizer
 
+<!-- visual:start -->
+<p align="center">
+  <img src="assets/readme/card.svg" alt="ULTIMATE-WINDOWS-OPTIMIZER — A PowerShell and batch toolkit for documented, reversible Windows 10/11 debloat and performance tweaks." width="100%">
+</p>
+<!-- visual:end -->
+
 **Debloat Windows to the metal.** — a PowerShell + batch toolkit for documented, **reversible** Windows 10/11 debloat & performance tweaks.
 
 [![Landing Page](https://img.shields.io/badge/Landing%20Page-Live%20Site-22c55e?style=for-the-badge&labelColor=0a110c)](https://drsamonline.github.io/ULTIMATE-WINDOWS-OPTIMIZER/)
@@ -321,4 +327,3 @@ both run automatically on `windows-latest` under Windows PowerShell 5.1 in CI
 MIT. See [`LICENSE`](LICENSE). The copyright notice — © 2026 Dr. Sohil Momin — must be
 retained in every copy or substantial portion of the software: that notice is the
 licence's only condition, and it is why MIT was chosen over a public-domain waiver.
-
