@@ -19,7 +19,7 @@
 [![License](https://img.shields.io/badge/license-MIT-22c55e?style=for-the-badge&labelColor=0a110c)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-22c55e?style=for-the-badge&labelColor=0a110c)](#requirements)
 [![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-22c55e?style=for-the-badge&labelColor=0a110c)](#requirements)
-[![Version](https://img.shields.io/badge/version-6.7.0-4ade80?style=for-the-badge&labelColor=0a110c)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-6.8.0-4ade80?style=for-the-badge&labelColor=0a110c)](CHANGELOG.md)
 [![No Telemetry](https://img.shields.io/badge/telemetry-none-22c55e?style=for-the-badge&labelColor=0a110c)](#safety-notes)
 [![No Network](https://img.shields.io/badge/network%20calls-none-22c55e?style=for-the-badge&labelColor=0a110c)](#safety-notes)
 
@@ -165,6 +165,15 @@ run (and `Verify-System.ps1` will then correctly report them as "Not Applied").
 
 ---
 
+## What's new in v6.8.0
+
+Transparency effects are now off in the four performance profiles. "Adjust for
+best performance" does not cover them: the compositor keeps blending the
+taskbar, Start and the flyouts, and the only switch that stops it is
+`EnableTransparency`. `Gaming`, `Extreme`, `Godlike` and `Streaming` set it;
+`Laptop` and `Daily-Home` leave it alone. It is one documented registry value,
+backed up and restorable like everything else here.
+
 ## What's new in v6.5.0
 
 The Debloat profile grew from 10 tweaks to 16, borrowing the settings Sophia
@@ -178,7 +187,7 @@ already had.
 - File Explorer sync-provider notifications off
 
 Every one is a single documented registry value, so it is backed up and restored
-exactly like the rest — the catalogue is now **37 tweaks across 9 profiles**, and
+exactly like the rest — the catalogue is now **39 tweaks across 9 profiles**, and
 the catalog test still enforces that each one is both implemented and verifiable.
 
 ## What's new in v6.3.0
