@@ -1,5 +1,28 @@
 # Changelog
 
+## v6.8.0 - Transparency effects off, and the count in the README finally matches the catalogue
+
+"Adjust for best performance" (`VisualFXSetting = 2`) does not turn off
+transparency effects. The compositor keeps blending every translucent surface -
+the taskbar, the Start menu, the flyouts - at the best-performance setting, and
+the only switch that stops it is `EnableTransparency` under
+`HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`. That is
+the toggle Settings > Personalization > Colors > "Transparency effects" writes,
+and it was the last unclaimed GPU-side tweak in the catalogue.
+
+- `DisableTransparencyEffects` is declared as a single-value registry tweak
+  (`EnableTransparency`, `DWord`, `0`), so it is backed up and restored exactly
+  like every other registry value this toolkit touches.
+- `Set-Tweak` gains the case that writes it, to the same key and type the
+  verifier reads.
+- `Gaming`, `Extreme`, `Godlike` and `Streaming` list it. `Laptop` and
+  `Daily-Home` do not: they leave the desktop looking as it was.
+- Five Pester tests pin the declaration, the single-reading rule, the profile
+  membership (including the two profiles that must NOT get it), the preview
+  entry and the setter's key/value/type.
+- The README said "37 tweaks across 9 profiles" while the catalogue has held 38
+  since v6.7.0. It now says 39, which is what the maps actually declare.
+
 ## v6.7.0 - The mouse stops being accelerated, and the verifier can now read a String
 
 `DisableMouseAcceleration` is the Gaming profile's oldest missing tweak: the
