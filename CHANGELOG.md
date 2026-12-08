@@ -1,5 +1,55 @@
 # Changelog
 
+## v6.9.0 - The menu stops waiting 400 ms before it opens
+
+`DisableMenuShowDelay` is the one latency every user feels and no setting in
+Windows exposes: `HKCU\Control Panel\Desktop\MenuShowDelay` is the dwell time
+between pointing at a menu and the menu appearing, and the default is **400 ms**.
+It is **REG_SZ, milliseconds in decimal** - a String, not a DWord - so a DWord 0
+written here is stored and then ignored, which is why the tweak is declared in
+`TweakVerificationMap` with `Type = 'String'` and `ExpectedValue = '0'`, and why
+the setter writes `-Type String`.
+
+- `Set-Tweak` gains a `DisableMenuShowDelay` case writing the String `'0'`.
+- `Daily-Home`, `Gaming`, `Extreme` and `Godlike` list it. `Laptop` does not:
+  it is a desktop-responsiveness tweak, not a power tweak.
+- The catalogue is now **40 tweaks across 9 profiles**; the catalog test still
+  enforces that each one is both implemented and verifiable.
+- Five Pester tests pin the String declaration, the profile membership (and the
+  absence from `Laptop`), the preview's `MenuShowDelay = 0 (String)`, and the
+  `-Type String` in the setter.
+
+**What 0 does and does not do.** Zero means no dwell at all: menus open as soon
+as the pointer rests on them. It does not stop the fade/slide animation (that is
+`VisualFXSetting`) and it does not make the machine faster - it removes a
+deliberate wait. Because a pointer that merely crosses a menu bar can then open
+menus by accident, 20-100 is the usual compromise; the value is one registry
+String, backed up and restored by `Undo-All-Changes.ps1` like everything else,
+and it applies to programs started after the next sign-in.
+
+## v6.8.0 - Transparency effects off, and the count in the README finally matches the catalogue
+
+"Adjust for best performance" (`VisualFXSetting = 2`) does not turn off
+transparency effects. The compositor keeps blending every translucent surface -
+the taskbar, the Start menu, the flyouts - at the best-performance setting, and
+the only switch that stops it is `EnableTransparency` under
+`HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`. That is
+the toggle Settings > Personalization > Colors > "Transparency effects" writes,
+and it was the last unclaimed GPU-side tweak in the catalogue.
+
+- `DisableTransparencyEffects` is declared as a single-value registry tweak
+  (`EnableTransparency`, `DWord`, `0`), so it is backed up and restored exactly
+  like every other registry value this toolkit touches.
+- `Set-Tweak` gains the case that writes it, to the same key and type the
+  verifier reads.
+- `Gaming`, `Extreme`, `Godlike` and `Streaming` list it. `Laptop` and
+  `Daily-Home` do not: they leave the desktop looking as it was.
+- Five Pester tests pin the declaration, the single-reading rule, the profile
+  membership (including the two profiles that must NOT get it), the preview
+  entry and the setter's key/value/type.
+- The README said "37 tweaks across 9 profiles" while the catalogue has held 38
+  since v6.7.0. It now says 39, which is what the maps actually declare.
+
 ## v6.7.0 - The mouse stops being accelerated, and the verifier can now read a String
 
 `DisableMouseAcceleration` is the Gaming profile's oldest missing tweak: the
