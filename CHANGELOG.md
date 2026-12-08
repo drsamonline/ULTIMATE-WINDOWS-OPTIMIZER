@@ -1,5 +1,32 @@
 # Changelog
 
+## v6.9.0 - The menu stops waiting 400 ms before it opens
+
+`DisableMenuShowDelay` is the one latency every user feels and no setting in
+Windows exposes: `HKCU\Control Panel\Desktop\MenuShowDelay` is the dwell time
+between pointing at a menu and the menu appearing, and the default is **400 ms**.
+It is **REG_SZ, milliseconds in decimal** - a String, not a DWord - so a DWord 0
+written here is stored and then ignored, which is why the tweak is declared in
+`TweakVerificationMap` with `Type = 'String'` and `ExpectedValue = '0'`, and why
+the setter writes `-Type String`.
+
+- `Set-Tweak` gains a `DisableMenuShowDelay` case writing the String `'0'`.
+- `Daily-Home`, `Gaming`, `Extreme` and `Godlike` list it. `Laptop` does not:
+  it is a desktop-responsiveness tweak, not a power tweak.
+- The catalogue is now **40 tweaks across 9 profiles**; the catalog test still
+  enforces that each one is both implemented and verifiable.
+- Five Pester tests pin the String declaration, the profile membership (and the
+  absence from `Laptop`), the preview's `MenuShowDelay = 0 (String)`, and the
+  `-Type String` in the setter.
+
+**What 0 does and does not do.** Zero means no dwell at all: menus open as soon
+as the pointer rests on them. It does not stop the fade/slide animation (that is
+`VisualFXSetting`) and it does not make the machine faster - it removes a
+deliberate wait. Because a pointer that merely crosses a menu bar can then open
+menus by accident, 20-100 is the usual compromise; the value is one registry
+String, backed up and restored by `Undo-All-Changes.ps1` like everything else,
+and it applies to programs started after the next sign-in.
+
 ## v6.8.0 - Transparency effects off, and the count in the README finally matches the catalogue
 
 "Adjust for best performance" (`VisualFXSetting = 2`) does not turn off

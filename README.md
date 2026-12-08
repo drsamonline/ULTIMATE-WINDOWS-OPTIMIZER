@@ -19,7 +19,7 @@
 [![License](https://img.shields.io/badge/license-MIT-22c55e?style=for-the-badge&labelColor=0a110c)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-22c55e?style=for-the-badge&labelColor=0a110c)](#requirements)
 [![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-22c55e?style=for-the-badge&labelColor=0a110c)](#requirements)
-[![Version](https://img.shields.io/badge/version-6.8.0-4ade80?style=for-the-badge&labelColor=0a110c)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-6.9.0-4ade80?style=for-the-badge&labelColor=0a110c)](CHANGELOG.md)
 [![No Telemetry](https://img.shields.io/badge/telemetry-none-22c55e?style=for-the-badge&labelColor=0a110c)](#safety-notes)
 [![No Network](https://img.shields.io/badge/network%20calls-none-22c55e?style=for-the-badge&labelColor=0a110c)](#safety-notes)
 
@@ -124,8 +124,8 @@ measure your own real before/after numbers with `Compare-Results.ps1`.
 
 | Profile | Key tweaks | Notably does NOT do |
 |---|---|---|
-| **Daily Home** | Disable telemetry, disable Start Menu ads, disable background apps, balanced visual effects, Balanced power plan | No GPU/priority/memory tweaks |
-| **Gaming** | GPU hardware scheduling, foreground priority boost, network throttling removed, Game DVR off, High Performance power plan | Not recommended for battery-powered laptops |
+| **Daily Home** | Disable telemetry, disable Start Menu ads, disable background apps, menu hover delay removed, balanced visual effects, Balanced power plan | No GPU/priority/memory tweaks |
+| **Gaming** | GPU hardware scheduling, foreground priority boost, network throttling removed, Game DVR off, menu hover delay removed, High Performance power plan | Not recommended for battery-powered laptops |
 | **Office** | Background-app + Xbox-service removal, explicit balanced priority separation | No GPU scheduling or priority boost |
 | **Laptop** | USB selective suspend, **disables** HAGS (saves power on hybrid-GPU laptops), Balanced power plan | Never disables hibernation or memory paging |
 | **Extreme** | Everything in Gaming + hibernation removed; `DisablePagingExecutive` only if RAM ≥ 16GB; Superfetch disabled only if system drive is confirmed SSD | Desktop only |
@@ -164,6 +164,18 @@ run (and `Verify-System.ps1` will then correctly report them as "Not Applied").
 - **Cleanup-Backups.ps1** (menu `P`) — prunes old backup JSON files that would otherwise accumulate forever. Conservative by design: a file is deleted only if it is **both** outside the newest 20 files **and** older than 30 days, and backups that have not been undone yet are never touched unless you pass `-IncludePending`. Use `-WhatIf` to preview, `-KeepCount`/`-MaxAgeDays` to change the thresholds; everything pruned is logged
 
 ---
+
+## What's new in v6.9.0
+
+Menus stop waiting 400 ms before they open. `MenuShowDelay` under
+`HKCU\Control Panel\Desktop` is the hover dwell Windows imposes on every menu,
+and it is a **REG_SZ string of milliseconds**, not a DWord - so this tweak is
+declared as a String and written as a String, and `Verify-System.ps1` reads it
+back as one. `Daily-Home`, `Gaming`, `Extreme` and `Godlike` set it to `0`;
+`Laptop` does not. Zero removes a deliberate wait, not the fade/slide animation,
+and it does not make the machine faster - if menus open as your pointer crosses
+the bar, `20`-`100` is the usual compromise, and undo restores your old value. The catalogue is now
+**40 tweaks across 9 profiles**.
 
 ## What's new in v6.8.0
 

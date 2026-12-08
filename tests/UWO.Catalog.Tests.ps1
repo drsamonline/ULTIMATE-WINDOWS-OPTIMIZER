@@ -297,3 +297,43 @@ Describe 'DisableTransparencyEffects' {
         $moduleText.Contains($spec.Path) | Should -BeTrue -Because 'the setter must target the key the verifier reads'
     }
 }
+
+Describe 'DisableMenuShowDelay' {
+
+    It 'is declared as a single String under the Desktop key, not as a DWord' {
+        $spec = (Get-TweakVerificationMap)['DisableMenuShowDelay']
+        $spec | Should -Not -BeNullOrEmpty
+        $spec.Path | Should -Be 'HKCU:\Control Panel\Desktop'
+        $spec.Name | Should -Be 'MenuShowDelay'
+        $spec.Type | Should -Be 'String' -Because 'Windows stores MenuShowDelay as REG_SZ milliseconds'
+        $spec.ExpectedValue | Should -Be '0'
+        $spec.ExpectedValue | Should -BeOfType [string]
+    }
+
+    It 'is not also declared as a multi-value tweak, so verification has one reading' {
+        (Get-TweakMultiRegistryMap).ContainsKey('DisableMenuShowDelay') | Should -BeFalse
+    }
+
+    It 'is in the desktop profiles and never in the battery-aware Laptop one' {
+        foreach ($name in @('Daily-Home','Gaming','Extreme','Godlike')) {
+            Get-ProfileTweak -ProfileName $name | Should -Contain 'DisableMenuShowDelay' -Because "'$name' is a desktop profile"
+        }
+        Get-ProfileTweak -ProfileName 'Laptop' | Should -Not -Contain 'DisableMenuShowDelay'
+    }
+
+    It 'previews as a Registry entry naming MenuShowDelay = 0 (String)' {
+        $plan = @(Get-TweakPlan -ProfileName 'Gaming' | Where-Object { $_.Tweak -eq 'DisableMenuShowDelay' })
+        $plan.Count | Should -Be 1
+        $plan[0].Kind | Should -Be 'Registry'
+        $plan[0].Target | Should -Be 'HKCU:\Control Panel\Desktop'
+        $plan[0].Declared | Should -BeTrue
+        (@($plan[0].Changes) -join ' ') | Should -Match 'MenuShowDelay = 0 \(String\)'
+    }
+
+    It 'is written by Set-Tweak as the String 0, to the key the verifier reads' {
+        $moduleText = Get-Content -Path (Join-Path (Split-Path -Parent $PSScriptRoot) 'scripts/UWO.psm1') -Raw
+        $moduleText | Should -Match "-Name 'MenuShowDelay' -Value '0' -Type String"
+        $spec = (Get-TweakVerificationMap)['DisableMenuShowDelay']
+        $moduleText.Contains($spec.Path) | Should -BeTrue -Because 'the setter must target the key the verifier reads'
+    }
+}
