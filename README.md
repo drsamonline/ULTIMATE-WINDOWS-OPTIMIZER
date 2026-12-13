@@ -4,7 +4,7 @@
 
 <!-- visual:start -->
 <p align="center">
-  <img src="assets/readme/card.svg" alt="ULTIMATE-WINDOWS-OPTIMIZER — A PowerShell and batch toolkit for documented, reversible Windows 10/11 debloat and performance tweaks." width="100%">
+  <img src="assets/readme/card.svg" alt="ULTIMATE-WINDOWS-OPTIMIZER: A PowerShell and batch toolkit for documented, reversible Windows 10/11 debloat and performance tweaks." width="100%">
 </p>
 <!-- visual:end -->
 
