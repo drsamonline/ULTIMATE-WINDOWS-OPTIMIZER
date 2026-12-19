@@ -1,3 +1,12 @@
+
+> **Consolidation, 2026-12-19.** The fleet's Windows care is one engine: [`trestle`](https://github.com/drsamonline/trestle).
+> The overlap was mapped command by command in
+> [`trestle/docs/WINDOWS-ENGINE.md`](https://github.com/drsamonline/trestle/blob/main/docs/WINDOWS-ENGINE.md):
+> nine capabilities here are duplicated there, and **one is not** — the rollback in
+> `scripts/System-Rollback.ps1` and `scripts/Undo-All-Changes.ps1` is the reason that document
+> promotes trestle's undo journal (its E2) to the first thing to build. Until the port lands,
+> this repository is the working implementation of that behaviour and is not deprecated.
+
 <div align="center">
 
 # ⚡ Ultimate Windows Optimizer
