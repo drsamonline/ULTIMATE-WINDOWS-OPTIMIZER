@@ -256,3 +256,44 @@ Describe 'DisableMouseAcceleration' {
         $moduleText | Should -Match "-Name 'MouseThreshold2' -Value '0' -Type String"
     }
 }
+
+Describe 'DisableTransparencyEffects' {
+
+    It 'is declared as a single DWord under the Themes\Personalize key' {
+        $spec = (Get-TweakVerificationMap)['DisableTransparencyEffects']
+        $spec | Should -Not -BeNullOrEmpty
+        $spec.Path | Should -Be 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+        $spec.Name | Should -Be 'EnableTransparency'
+        $spec.Type | Should -Be 'DWord'
+        $spec.ExpectedValue | Should -Be 0
+    }
+
+    It 'is not also declared as a multi-value tweak, so verification has one reading' {
+        (Get-TweakMultiRegistryMap).ContainsKey('DisableTransparencyEffects') | Should -BeFalse
+    }
+
+    It 'is in the four performance profiles and not in the battery-aware Laptop one' {
+        foreach ($name in @('Gaming','Extreme','Godlike','Streaming')) {
+            Get-ProfileTweak -ProfileName $name | Should -Contain 'DisableTransparencyEffects' -Because "'$name' is a performance profile"
+        }
+        foreach ($name in @('Laptop','Daily-Home')) {
+            Get-ProfileTweak -ProfileName $name | Should -Not -Contain 'DisableTransparencyEffects' -Because "'$name' leaves the desktop looking as it was"
+        }
+    }
+
+    It 'previews as a Registry entry naming EnableTransparency = 0 (DWord)' {
+        $plan = @(Get-TweakPlan -ProfileName 'Gaming' | Where-Object { $_.Tweak -eq 'DisableTransparencyEffects' })
+        $plan.Count | Should -Be 1
+        $plan[0].Kind | Should -Be 'Registry'
+        $plan[0].Target | Should -Be 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+        $plan[0].Declared | Should -BeTrue
+        (@($plan[0].Changes) -join ' ') | Should -Match 'EnableTransparency = 0 \(DWord\)'
+    }
+
+    It 'is written by Set-Tweak to the same key, value and type it is verified against' {
+        $moduleText = Get-Content -Path (Join-Path (Split-Path -Parent $PSScriptRoot) 'scripts/UWO.psm1') -Raw
+        $moduleText | Should -Match "-Name 'EnableTransparency' -Value 0 -Type DWord"
+        $spec = (Get-TweakVerificationMap)['DisableTransparencyEffects']
+        $moduleText.Contains($spec.Path) | Should -BeTrue -Because 'the setter must target the key the verifier reads'
+    }
+}
