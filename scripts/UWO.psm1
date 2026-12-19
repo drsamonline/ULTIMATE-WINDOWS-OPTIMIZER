@@ -882,6 +882,16 @@ function Invoke-Tweak {
             return ($ok1 -and $ok2 -and $ok3)
         }
 
+        'DisableTransparencyEffects' {
+            # Settings > Personalization > Colors > "Transparency effects" off.
+            # It is NOT part of VisualFXSetting ("Adjust for best performance"):
+            # the compositor keeps blending every translucent surface even at
+            # VisualFXSetting = 2, so the two are separate tweaks and the
+            # profile lists both.
+            return Set-RegistryValueSafe -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' `
+                -Name 'EnableTransparency' -Value 0 -Type DWord -LogFile $LogFile -BackupFile $BackupFile
+        }
+
         'DisableTelemetry' {
             return Set-ServiceStateSafe -ServiceName 'DiagTrack' -StartupType Manual -StopNow -LogFile $LogFile -BackupFile $BackupFile
         }
@@ -1073,6 +1083,17 @@ function Invoke-Tweak {
                 -Name 'ShowSyncProviderNotifications' -Value 0 -Type DWord -LogFile $LogFile -BackupFile $BackupFile
         }
 
+        'DisableMenuShowDelay' {
+            # The hover dwell before a menu opens: REG_SZ, milliseconds, 400 by
+            # default. It is a STRING, not a DWord - the same key holds other
+            # values and Windows reads this one as text, so a DWord 0 here is
+            # written and then ignored. 0 means no dwell at all; a pointer that
+            # merely crosses a menu bar can then open menus by accident, and the
+            # usual compromise is 20-100. Undo restores whatever was there.
+            return Set-RegistryValueSafe -Path 'HKCU:\Control Panel\Desktop' `
+                -Name 'MenuShowDelay' -Value '0' -Type String -LogFile $LogFile -BackupFile $BackupFile
+        }
+
         default {
             Write-Log -Message "Unknown tweak key '$Key' - skipped" -LogFile $LogFile -Level WARN
             return $false
@@ -1115,7 +1136,9 @@ $Script:TweakVerificationMap = @{
     'DisableCortana'                          = @{ Path = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search'; Name = 'AllowCortana'; Type = 'DWord'; ExpectedValue = 0 }
     'DisableDeliveryOptimizationP2P'          = @{ Path = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization'; Name = 'DODownloadMode'; Type = 'DWord'; ExpectedValue = 0 }
     'DisableLockScreenAds'                    = @{ Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'; Name = 'RotatingLockScreenOverlayEnabled'; Type = 'DWord'; ExpectedValue = 0 }
-    'DisableSyncProviderNotifications'        = @{ Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Name = 'ShowSyncProviderNotifications'; Type = 'DWord'; ExpectedValue = 0 }
+    'DisableSyncProviderNotifications'          = @{ Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Name = 'ShowSyncProviderNotifications'; Type = 'DWord'; ExpectedValue = 0 }
+    'DisableMenuShowDelay'                    = @{ Path = 'HKCU:\Control Panel\Desktop'; Name = 'MenuShowDelay'; Type = 'String'; ExpectedValue = '0' }
+    'DisableTransparencyEffects'              = @{ Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; Name = 'EnableTransparency'; Type = 'DWord'; ExpectedValue = 0 }
 }
 
 # Tweaks that write MULTIPLE registry values (all of them must match for the
@@ -1174,8 +1197,8 @@ $Script:TweakPowerPlanMap = @{
 $Script:TweakRuntimeMap = @('DisableHibernation','EnableUSBSelectiveSuspend')
 
 $Script:ProfileDefinitions = @{
-    'Daily-Home' = @('DisableTelemetry','DisableStartupDelay','DisableStartMenuSuggestions','DisableBackgroundApps','VisualEffectsBalanced','PowerPlanBalanced')
-    'Gaming'     = @('DisableTelemetry','EnableHAGS','GamingPriorityBoost','DisableNetworkThrottling','DisableGameDVR','DisableMouseAcceleration','PowerPlanHighPerformance','VisualEffectsBestPerformance')
+    'Daily-Home' = @('DisableTelemetry','DisableStartupDelay','DisableStartMenuSuggestions','DisableBackgroundApps','DisableMenuShowDelay','VisualEffectsBalanced','PowerPlanBalanced')
+    'Gaming'     = @('DisableTelemetry','EnableHAGS','GamingPriorityBoost','DisableNetworkThrottling','DisableGameDVR','DisableMouseAcceleration','DisableMenuShowDelay','PowerPlanHighPerformance','VisualEffectsBestPerformance','DisableTransparencyEffects')
     'Office'     = @('DisableTelemetry','DisableStartMenuSuggestions','DisableBackgroundApps','DisableXboxServices','VisualEffectsBalanced','PowerPlanBalanced','BalancedPrioritySeparation')
     'Laptop'     = @('DisableTelemetry','DisableStartMenuSuggestions','DisableBackgroundApps','DisableHAGS','EnableUSBSelectiveSuspend','VisualEffectsBalanced','PowerPlanBalanced')
     # Extreme/Godlike include the hardware-gated tweaks here in ProfileDefinitions so
@@ -1183,10 +1206,10 @@ $Script:ProfileDefinitions = @{
     # runtime based on RAM/SSD detection - if the gating check fails at runtime, the
     # .ps1 script will skip them, and Verify-System.ps1 will (correctly) report them
     # as Not Applied because the runtime guard prevented them from being set.
-    'Extreme'    = @('DisableTelemetry','EnableHAGS','GamingPriorityBoost','DisableNetworkThrottling','DisableGameDVR','DisableMouseAcceleration','PowerPlanHighPerformance','VisualEffectsBestPerformance','DisableHibernation','DisablePagingExecutive','DisableSysMain')
-    'Godlike'    = @('DisableTelemetry','EnableHAGS','GamingPriorityBoost','DisableNetworkThrottling','DisableGameDVR','DisableMouseAcceleration','PowerPlanHighPerformance','VisualEffectsBestPerformance','DisableHibernation','DisableSearchIndexingService','DisableXboxServices','DisablePagingExecutive','DisableSysMain')
+    'Extreme'    = @('DisableTelemetry','EnableHAGS','GamingPriorityBoost','DisableNetworkThrottling','DisableGameDVR','DisableMouseAcceleration','DisableMenuShowDelay','PowerPlanHighPerformance','VisualEffectsBestPerformance','DisableHibernation','DisablePagingExecutive','DisableSysMain','DisableTransparencyEffects')
+    'Godlike'    = @('DisableTelemetry','EnableHAGS','GamingPriorityBoost','DisableNetworkThrottling','DisableGameDVR','DisableMouseAcceleration','DisableMenuShowDelay','PowerPlanHighPerformance','VisualEffectsBestPerformance','DisableHibernation','DisableSearchIndexingService','DisableXboxServices','DisablePagingExecutive','DisableSysMain','DisableTransparencyEffects')
     'Server'     = @('DisableTelemetry','DisableSearchIndexingService','DisableXboxServices','DisableHibernation','PowerPlanHighPerformance','VisualEffectsBestPerformance','ServerPrioritySeparation')
-    'Streaming'  = @('DisableTelemetry','EnableHAGS','GamingPriorityBoost','DisableNetworkThrottling','LowerSystemResponsivenessForMultimedia','PowerPlanHighPerformance','VisualEffectsBestPerformance')
+    'Streaming'  = @('DisableTelemetry','EnableHAGS','GamingPriorityBoost','DisableNetworkThrottling','LowerSystemResponsivenessForMultimedia','PowerPlanHighPerformance','VisualEffectsBestPerformance','DisableTransparencyEffects')
     'Debloat'    = @('DisableTelemetry','DisableTelemetryPolicy','DisableTelemetryTasks','DisableConsumerFeatures','DisableCopilot','DisableRecall','DisableBingSearch','DisableWidgets','DisableCortana','DisableActivityHistory','DisableAdvertisingId','DisableFeedbackRequests','DisableAppLaunchTracking','DisableLockScreenAds','DisableSyncProviderNotifications','DisableDeliveryOptimizationP2P')
 }
 
